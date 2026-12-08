@@ -1,0 +1,105 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" 
+  "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta charset="UTF-8">
+<title>{{title}}</title>
+<style type="text/css">
+	.tools span {font-size:smaller; color:grey;}
+	.toollike span {font-size:smaller; color:grey;}
+	.tools {text-align:  right;}
+	.item span {font-size:larger;}
+	.record {border:1px solid grey; text-aling:right; margin:10px; width:50%}
+	.item0 span {color:black;}
+	.item1 span {color:green; text-decoration:line-through;}
+	.item2 span {color:black; text-decoration:line-through;}
+	.item3 span {color:red; text-decoration:line-through;}
+	.item10 span {color:black; font-weight:bold;}
+	.item15 span {color:red; font-weight:bold;}
+</style>
+</head>
+<body>
+% if user:
+<p class="toollike">Login: <b>{{ user }}</b> | <a href="{{ get_url('/logout') }}">logout</a></p>
+% else:
+<p class="toollike"><a href="{{ get_url('/login') }}">Login</a></p>
+% end
+
+% if user:
+<h4>{{h}}</h4>
+<p class="toollike"><a href="{{ get_url('/create') }}">Add record</a></p>
+<p class="toollike"><span>VIEW: 
+<a href="{{ get_url('main', page = page, status=0, go=go) }}">waiting</a> 
+<a href="{{ get_url('main', status=1, page=page, go=go) }}">completed</a> 
+<a href="{{ get_url('main', status=2, page=page, go=go) }}">canceled</a> 
+<a href="{{ get_url('main', status=3, page=page, go=go) }}">failed</a>
+<a href="{{ get_url('main', status=0, page=page, go=go, term='delayed') }}">delayed</a>  
+<a href="{{ get_url('main', page=page) }}">all</a>
+</span></p>
+%from datetime import date
+%for record in records:
+	<div class="record">
+	%timedif = (date.fromisoformat(record[1])-date.today()).days
+	%cl = record[3]
+	%if record[3]==0 and timedif<5: 
+	%	cl=10
+	%end
+	%if record[3]==0 and timedif<1: 
+	%	cl=15
+	%end
+	<div class="item item{{cl}}"><span> <a href="{{ get_url('edit', id=record[0]) }}">{{record[1]}}</a>: {{record[2]}} </span></div>
+	   <div class="tools"><span>
+	   <a class="tool" href="{{ get_url('update', id=record[0], action='complete') }}">complete</a>,
+       <a class="tool" href="{{ get_url('update', id=record[0], action='cancel') }}">cancel</a>,
+       <a class="tool" href="{{ get_url('update', id=record[0], action='fail') }}">fail</a>,
+	   <a class="tool" href="{{ get_url('update', id=record[0], action='delete') }}">delete</a></span>
+	   </div>
+	</div>
+%end
+<p class="toollike"><span>GO: 
+<a href="{{ get_url('main', page=back, status=status, go=go) }}">back</a> 
+<a href="{{ get_url('main', page=fort, status=status, go=go) }}">forward</a> 
+<a href="{{ get_url('main', page=page, status=status, go=now) }}">now</a> 
+<a href="{{ get_url('main', page=page, status=status) }}">all</a> 
+</span></p>
+% end
+
+<script>
+window.onload = function () {
+var a = document.querySelectorAll('.tool');
+[].forEach.call( a, function(el) {
+    el.onclick = function(e) {
+        if(confirm("Confirm the action: "+el.innerText+"?"))
+			return true;
+		return false;
+    }
+});
+}
+
+function sendPostForm(id,action) {
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{{ get_url("status") }}';
+    var input1 = document.createElement('input');
+    input1.type = 'hidden';
+    input1.name = 'id';
+    input1.value = id;
+    var input2 = document.createElement('input');
+    input2.type = 'hidden';
+    input2.name = 'action';
+    input2.value = action;
+    var input3 = document.createElement('input');
+    input3.type = 'hidden';
+    input3.name = '_csrf';
+    input3.value = '{{ csrf_token }}';
+    form.appendChild(input1);
+    form.appendChild(input2);
+	form.appendChild(input3);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+</script>
+</body>
+</html>
