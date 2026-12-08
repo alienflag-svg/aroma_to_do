@@ -15,6 +15,7 @@ pip install bottle bcrypt
 Prepare:
 - Set up ```config.py```: path to database (will be created if don't exist), IP and port, root path for your app ('/' by default)
 - Run ```python init.py``` or initialize db manually
+
 Run:
 - Run ```python app.py```
 - Navigate to the specified address and port and root path in your browser. For example ```http://127.0.0.1:8080/app```

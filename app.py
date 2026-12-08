@@ -10,25 +10,9 @@ from functools import wraps
 
 # Вложенное приложение
 app = Bottle()
-
 # Корневое приложение
 root = Bottle()
 SimpleTemplate.defaults["get_url"] = app.get_url
-
-# if config.mount_path and config.mount_path != '/':
-#      # Если указан конкретный префикс, монтируем
-#     root.mount(config.mount_path, app)
-# else:
-#     # Если путь корневой, объединяем маршруты app в root
-#     print('объединение')
-#     root.merge(app)
-
-
-
-
-
-
-
 DATABASE = config.db_path
 ON_PAGE = config.on_page
 TEMPLATE = """<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" 
@@ -50,11 +34,9 @@ def get_db():
     
 # --- Session helpers ---
 def get_current_user():
-   
     return request.get_cookie('user', secret=config.secret)
     
 def get_current_base():
-   
     base = request.get_cookie('base', secret=config.secret)
     if not base:
         base = 'main'
@@ -71,26 +53,21 @@ def get_csrf_token():
 # --- Global hooks ---
 @app.hook('before_request')
 def check_auth_and_csrf():
-   
     path = request.path
     public_paths = ['/login', '/logout']
-    
     # Auth check
     if not any(path.startswith(p) for p in public_paths):
         if not get_current_user():
             redirect(app.get_url('/login'))
-
     # CSRF check for POST
     if request.method == 'POST':
         token_from_cookie = request.get_cookie('csrf', secret=config.secret)
         token_from_form = request.forms.get('_csrf')
         if not token_from_cookie or not token_from_form or token_from_cookie != token_from_form:
             raise HTTPError(403, "CSRF token mismatch") 
-    
 
 @app.hook('after_request')
 def set_charset():
-    
     response.headers['Content-Type'] = 'text/html; charset=UTF-8'
 
 def filter(status):
@@ -106,10 +83,8 @@ def filter(status):
         case _:
             return '...'
 
-
 @app.route('/',name='main')
 def show_records():
-   
     #авторизация, токен
     user = get_current_user()
     base = get_current_base()
@@ -145,8 +120,7 @@ def show_records():
     if term=='delayed':
         delayed = True
         f_status="delayed"
-        
-            
+           
     if page is not None and page!="0" and page!='':
         page_q=f' OFFSET {page}'
         fort = int(page) + ON_PAGE
@@ -159,31 +133,21 @@ def show_records():
         q = f'SELECT * FROM todo WHERE base="{base}" AND user="{user}" AND status=0 AND date<date() ORDER BY date DESC LIMIT {ON_PAGE} {page_q}'    
     else:
         q = f'SELECT * FROM todo WHERE base="{base}" AND user="{user}" AND 1 {status_q} {go_q} ORDER BY date DESC LIMIT {ON_PAGE} {page_q}'
-        
-    
-    
-
     #get all records
     conn = get_db()
     c = conn.cursor()
     c.execute(q)
     records = c.fetchall()
     conn.close()
-    
     q_bases = f'SELECT name FROM bases'
-    
     #get all records
     conn = get_db()
     c = conn.cursor()
     c.execute(q_bases)
     bases = c.fetchall()
     conn.close() 
-
     changebase = template('bases',bases=bases,base=base)
-    
-
     view = {}
-    
     view['h'] = f'Now viewing {f_now} {f_status} records {f_from} '
     view['title']='ARoMa: '+view['h']
     view['records']=records
@@ -198,25 +162,16 @@ def show_records():
     view['changebase'] = changebase
     view['csrf_token']=csrf_token
     view['datetime']=datetime.now()
-    #for record in records:
-        
-        #body += f"<p> {record[1]}: {record[2]} "\
-                #f"<br><a href='/{record[0]}/update/complete'>complete</a>,"\
-               # f"<a href='/{record[0]}/update/cancel'>cancel</a>,"\
-               # f"<a href='/{record[0]}/update/fail'>fail</a>)</p>"
-
     return template('rom',view)
     
 #auth routes    
 @app.route('/login')
 def login_form():
-    
     csrf_token = get_csrf_token()
     if config.single_mode:
         login = config.default_user
         response.set_cookie('user', login, secret=config.secret, path=app.get_url('/'))
         redirect(app.get_url('main'))
-        
     return template('login', error=None, csrf_token=csrf_token)
 
 @app.post('/login')
@@ -235,7 +190,6 @@ def login_submit():
 
 @app.route('/logout')
 def logout():
-    
     response.delete_cookie('user', path=app.get_url('/'))
     response.delete_cookie('csrf', path=app.get_url('/'))
     redirect(app.get_url('/login'))
@@ -246,24 +200,13 @@ def create():
     #авторизация, токен
     user = get_current_user()
     csrf_token = get_csrf_token()
-    
     current_date = date.today()
-    
     view = {}
     view['action'] = app.get_url('/store')
     view['value'] = current_date
     view['textarea'] = ''
     view['user']=user
     view['csrf_token']=csrf_token
-    
-    #view['body'] = f'<form action="'+app.get_url('/store')+'" method="POST" accept-charset="UTF-8"> '\
-    #f'<br><input type="date" name="date" value="{current_date}">'\
-    #f'<br><textarea name="content" rows="3" cols="30" placeholder="Следующий шаг"></textarea>'\
-    #f'<br><input type="submit" value="make">'\
-    #f'</form>' \
-    #f'<br><a href="'+app.get_url('main')+'">Вернуться</a>'
-
-    #return TEMPLATE.replace('{{body}}',body)
     return template('action',view)
 
 @app.route('/<id>/edit', name='edit')
@@ -271,7 +214,6 @@ def edit(id):
     #авторизация, токен
     user = get_current_user()
     csrf_token = get_csrf_token()
-    
     q = f'select * from todo where id={id} AND user="{user}"'    
     conn = get_db()
     c = conn.cursor()
@@ -285,21 +227,12 @@ def edit(id):
         view['textarea'] = record[2]
         view['user']=user
         view['csrf_token']=csrf_token
-        #view['body'] = f'<form action="'+app.get_url('post_update',id=id)+'" method="POST" accept-charset="UTF-8"> '\
-        #f'<br><input type="date" name="date" value="{record[1]}">'\
-        #f'<br><textarea name="content" rows="3" cols="30" placeholder="Следующий шаг">{record[2]}</textarea>'\
-        #f'<br><input type="submit" value="change">'\
-        #f'</form>' \
-        #f'<br><a href="'+app.get_url('main')+'">Вернуться</a>'
-
-    #return TEMPLATE.replace('{{body}}',body)
     return template('action',view)
     
 @app.route('/changebase', name='changebase')
 def changebase():
     basename = request.query.get('basename')
     response.set_cookie('base', basename, secret=config.secret, path=app.get_url('/'))
-    #return template('empty',basename=basename)
     return redirect(app.get_url('main'))
 
     
@@ -329,11 +262,7 @@ def upd(id):
     c.execute(store)
     conn.commit()
     conn.close()
-   
     return redirect(app.get_url('main'))
-    
-    
-    
     
 @app.post('/status', name='status')
 def update():
@@ -359,7 +288,6 @@ def update():
     conn.close()            
     return redirect(app.get_url('main'))   
 
-
 if config.mount_path and config.mount_path != '/':
      # Если указан конкретный префикс, монтируем
     root.mount(config.mount_path, app)
@@ -367,8 +295,6 @@ else:
     # Если путь корневой, объединяем маршруты app в root
     
     root.merge(app)
-
-
 
 #if __name__ == "__main__":
 #    app.run(host='localhost', port=8080, debug=True)
